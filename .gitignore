@@ -1,0 +1,10 @@
+.env
+index/
+index_*/
+__pycache__/
+.pytest_cache/
+.venv/
+uploads/
+venv/
+conversations/
+*.tmp

@@ -1,0 +1,11 @@
+[
+  {"question": "Where in the plant cell does photosynthesis happen?", "expected_source": "biology_photosynthesis.pdf", "expected_location": "p. 1", "must_include": ["chloroplast"]},
+  {"question": "Why do leaves look green?", "expected_source": "biology_photosynthesis.pdf", "expected_location": "p. 1", "must_include": ["chlorophyll", "green"]},
+  {"question": "Where does the oxygen released in photosynthesis come from?", "expected_source": "biology_photosynthesis.pdf", "expected_location": "p. 2", "must_include": ["water"]},
+  {"question": "What factors limit the rate of photosynthesis?", "expected_source": "biology_photosynthesis.pdf", "expected_location": "p. 3", "must_include": ["light", "carbon dioxide", "temperature"]},
+  {"question": "What are the steps of the TCP three-way handshake?", "expected_source": "computer_networks.md", "expected_location": "§ TCP vs UDP", "must_include": ["SYN", "ACK"]},
+  {"question": "Which port and protocol does DNS use?", "expected_source": "computer_networks.md", "expected_location": "§ DNS", "must_include": ["53", "UDP"]},
+  {"question": "Name the seven layers of the OSI model", "expected_source": "computer_networks.md", "expected_location": "§ The OSI Model", "must_include": ["Physical", "Application"]},
+  {"question": "Why can a tuple be a dictionary key but a list cannot?", "expected_source": "python_basics.md", "expected_location": "§ Lists and Tuples", "must_include": ["immutable"]},
+  {"question": "How fast is looking up a value in a Python dictionary?", "expected_source": "python_basics.md", "expected_location": "§ Dictionaries", "must_include": ["O(1)"]}
+]

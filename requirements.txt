@@ -1,0 +1,10 @@
+numpy>=1.26
+pypdf>=4.0
+python-dotenv>=1.0
+sentence-transformers>=3.0   # local embeddings (all-MiniLM-L6-v2); optional, falls back to offline hashing
+groq>=0.11                   # LLM; optional, falls back to offline extractive answers
+pytest>=8.0
+fastapi>=0.110               # change 10: local HTTP API (python cli.py serve)
+uvicorn>=0.29                # change 10: runs the API server
+python-multipart>=0.0.9      # change 10: file uploads in FastAPI
+httpx>=0.27                  # change 10: FastAPI's TestClient (tests)

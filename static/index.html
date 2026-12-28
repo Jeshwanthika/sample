@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  Web UI.        Specs: openspec/specs/web-ui, openspec/changes/update-web-ui-design
+
+  Plain files, no build step, no framework:
+    index.html  - the structure (this file)
+    style.css   - layout, light/dark themes (CSS custom properties)
+    theme.js    - picks the theme before the page is drawn (saved choice, else the OS setting)
+    render.js   - pure helpers: answer text -> pieces, title, labels (tested under Node)
+    app.js      - behaviour: calls the /api endpoints and renders what they return
+
+  The page contains NO RAG logic. Everything you see comes from the HTTP API (notes_rag/api.py),
+  which calls the same library as the CLI. Open DevTools -> Network to watch every request.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Study Notes Assistant</title>
+  <link rel="icon" href="data:,"><!-- empty inline icon: stops the browser requesting /favicon.ico -->
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/theme.js"></script><!-- no defer: sets the theme before the first paint -->
+  <script src="/static/render.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Library and index">
+      <div class="brand">
+        <span class="brand-icon" data-icon="book" aria-hidden="true"></span>
+        <div>
+          <h1>Study Notes</h1>
+          <p>Answers from your own notes</p>
+        </div>
+      </div>
+
+      <button type="button" id="new-conversation" class="btn-primary">
+        <span data-icon="plus" aria-hidden="true"></span>New conversation
+      </button>
+
+      <div class="tabs" role="tablist" aria-label="Sidebar">
+        <button type="button" role="tab" id="tab-library" class="tab" aria-selected="true" aria-controls="panel-library">Library</button>
+        <button type="button" role="tab" id="tab-history" class="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">Conversations</button>
+      </div>
+
+      <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <h2 class="visually-hidden">Conversations</h2>
+        <ul id="conv-list" class="conv-list" aria-label="Saved conversations"></ul>
+        <p id="conv-error" class="error" role="alert"></p>
+        <p class="note">Every conversation is saved. Click one to reopen it and keep asking.</p>
+      </section>
+
+      <section id="panel-library" role="tabpanel" aria-labelledby="tab-library">
+        <h2 id="library-label" class="visually-hidden">Library</h2>
+        <!-- A <label> around the file input: click, keyboard (Tab to it, then Enter or Space) and
+             screen readers all work without extra code. Drag-and-drop is added in app.js. -->
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file-input" class="visually-hidden" multiple accept=".pdf,.md,.txt">
+          <span class="dz-icon" data-icon="upload" aria-hidden="true"></span>
+          <span class="dz-title">Drop notes here or <span class="link">browse</span></span>
+          <span class="dz-hint">PDF, Markdown or text · up to 20 MB</span>
+        </label>
+        <progress id="upload-progress" max="100" value="0" hidden></progress>
+        <p id="upload-status" class="upload-status" aria-live="polite"></p>
+        <ul id="upload-result" class="upload-result"></ul>
+        <p id="upload-error" class="error" role="alert"></p>
+
+        <ul id="doc-list" class="doc-list" aria-label="Indexed notes"></ul>
+        <p id="doc-error" class="error" role="alert"></p>
+        <p class="note">Number = chunks indexed · × removes a file from the index</p>
+      </section>
+
+      <section class="index-card" aria-labelledby="index-label">
+        <div class="index-head">
+          <h2 id="index-label">Index</h2>
+          <span id="index-state" class="state"></span>
+        </div>
+        <dl id="status" class="status"></dl>
+      </section>
+    </aside>
+
+    <main class="chat">
+      <header class="chat-header">
+        <div class="titles">
+          <h2 id="conv-title" class="conv-title">New conversation</h2>
+          <p>Every answer comes only from your notes, with sources</p>
+        </div>
+        <div class="header-tools">
+          <label for="source">Search in</label>
+          <select id="source">
+            <option value="">All documents</option>
+          </select>
+          <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to dark theme" title="Switch to dark theme"></button>
+        </div>
+      </header>
+
+      <div class="scroll" id="scroll">
+        <ol id="messages" class="messages" aria-live="polite" aria-label="Conversation"></ol>
+      </div>
+
+      <div class="composer-wrap">
+        <form id="ask-form" class="composer">
+          <label for="question" class="visually-hidden">Your question</label>
+          <textarea id="question" rows="2" placeholder="Ask a question about your notes..."></textarea>
+          <div class="composer-foot">
+            <p id="hint" class="hint">Enter to send · Shift + Enter for a new line · Searching all documents</p>
+            <button type="submit" id="send" class="send" aria-label="Send"><span data-icon="send" aria-hidden="true"></span></button>
+          </div>
+        </form>
+        <p id="chat-error" class="error" role="alert"></p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Project: Study Notes Assistant - ask questions about your own study notes (PDF, Markdown, text)
+  and get answers grounded in them, with file + page/section citations.
+  Purpose: LEARNING. Every RAG step is hand-written so it can be read and understood.
+  Tech stack: Python 3.10+, numpy, pypdf, sentence-transformers (all-MiniLM-L6-v2, local),
+  Groq chat API (llama-3.3-70b-versatile) with an offline extractive fallback.
+  Constraints: no RAG frameworks (no LangChain / LlamaIndex / vector DB) - plain Python + numpy.
+  Layout: one module per pipeline step in notes_rag/ (loader, chunker, embedder, vector_store,
+  retriever, generator, citations, evaluation), orchestrated by notes_rag/rag.py; CLI in cli.py.
+  Testing: pytest, fully offline (hashing embedder, fake or extractive LLM). tests/test_<n>_<step>.py.
+
+rules:
+  proposal:
+    - Introduce exactly one RAG concept per change.
+    - Explain what the concept is and why a RAG system needs it, in plain language.
+  specs:
+    - Every scenario must be checkable by an offline test.
+  design:
+    - Record the alternatives considered and why they were rejected (this is the learning log).
+  tasks:
+    - Every change includes tests and a CLI command to try the feature by hand.

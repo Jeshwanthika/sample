@@ -8,3 +8,4 @@ uploads/
 venv/
 conversations/
 *.tmp
+.fastembed_cache/

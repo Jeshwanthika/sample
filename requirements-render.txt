@@ -1,0 +1,11 @@
+# For small servers such as Render's free plan (512 MB RAM).
+# Same as requirements.txt, but the embedding model runs with fastembed (ONNX Runtime, ~200 MB)
+# instead of sentence-transformers + PyTorch (500+ MB, which crashes with "Out of memory").
+numpy>=1.26
+pypdf>=4.0
+python-dotenv>=1.0
+fastembed>=0.4               # all-MiniLM-L6-v2 without PyTorch
+groq>=0.11
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9

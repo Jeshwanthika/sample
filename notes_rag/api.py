@@ -28,6 +28,7 @@ Try it: `python cli.py serve`, then open http://127.0.0.1:8000/docs
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import threading
@@ -36,7 +37,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -122,6 +123,17 @@ def _safe_name(filename: str | None) -> str:
     return name
 
 
+def _versioned_page() -> str:
+    """index.html with a content hash on each asset URL (/static/style.css?v=1a2b3c4d). A changed file gets a
+    new URL, so after a deploy no browser or CDN can pair the new page with an old cached stylesheet."""
+    def add_version(m: re.Match) -> str:
+        path = STATIC_DIR / m[1]
+        return f"{m[0]}?v={hashlib.sha256(path.read_bytes()).hexdigest()[:8]}" if path.is_file() else m[0]
+
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    return re.sub(r'(?<=")/static/([\w.-]+)(?=")', add_version, html)
+
+
 # ------------------------------------------------------------------ the app
 def create_app(rag: StudyNotesRAG | None = None, upload_dir: str | Path | None = None,
                max_upload_bytes: int = MAX_UPLOAD_BYTES, conversation_dir: str | Path | None = None) -> FastAPI:
@@ -159,7 +171,7 @@ def create_app(rag: StudyNotesRAG | None = None, upload_dir: str | Path | None =
     # ---- the web UI (change 11): a plain page that only calls the endpoints below
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC_DIR / "index.html", media_type="text/html")
+        return HTMLResponse(_versioned_page(), headers={"Cache-Control": "no-cache"})  # always re-check the page
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR, check_dir=False), name="static")
 

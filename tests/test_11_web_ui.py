@@ -2,6 +2,7 @@
 and the parts of specs/web-ui that can be checked without a browser. The rest of the web-ui
 scenarios are checked by hand from the checklist in the change's tasks.md."""
 import re
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
@@ -38,6 +39,23 @@ def test_static_files(client):
     for name in ("theme.js", "render.js", "app.js"):
         js = client.get(f"/static/{name}")
         assert js.status_code == 200 and "javascript" in js.headers["content-type"]
+
+
+def test_changed_assets_get_a_new_url(client, tmp_path, monkeypatch):
+    """After a deploy, a cached old style.css must not be used with the new page."""
+    shutil.copytree(STATIC_DIR, tmp_path / "static")
+    monkeypatch.setattr("notes_rag.api.STATIC_DIR", tmp_path / "static")
+
+    def urls():
+        resp = client.get("/")
+        assert resp.headers["cache-control"] == "no-cache"
+        return re.findall(r'"(/static/[^"]+)"', resp.text)
+
+    before = urls()
+    assert before and all(re.search(r"\?v=[0-9a-f]{8}$", u) for u in before)
+    assert all(client.get(u).status_code == 200 for u in before)
+    (tmp_path / "static" / "style.css").write_text("body {}", encoding="utf-8")
+    assert [u.split("?")[0] for u in before if u not in urls()] == ["/static/style.css"]
 
 
 def test_missing_static_file(client):

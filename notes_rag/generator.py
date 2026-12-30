@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import re
 import time
+from dataclasses import dataclass
 
 from .retriever import Hit
 
@@ -38,9 +39,22 @@ def build_prompt(question: str, hits: list[Hit]) -> tuple[str, str]:
     return SYSTEM_PROMPT, user
 
 
+@dataclass
+class Completion:
+    """One LLM reply plus what the provider reported about it (shown in the playground)."""
+
+    text: str
+    model: str
+    response_id: str
+    prompt_tokens: int
+    completion_tokens: int
+    seconds: float
+
+
 class GroqLLM:
     """Minimal Groq client. Groq's API is OpenAI-compatible, so either SDK works."""
 
+    is_llm = True  # a real model writes the answer (the playground and /api/status report this)
     can_rewrite = True  # change 9: can rewrite follow-ups into standalone questions
 
     def __init__(self, model: str, temperature: float = 0.1):
@@ -59,15 +73,26 @@ class GroqLLM:
         self.name = f"groq:{model}"
 
     def complete(self, system: str, user: str) -> str:
+        return self.complete_detailed(system, user).text
+
+    def complete_detailed(self, system: str, user: str, temperature: float | None = None) -> Completion:
         for attempt in range(4):
+            t0 = time.time()
             try:
                 resp = self.client.chat.completions.create(
                     model=self.model,
-                    temperature=self.temperature,
+                    temperature=self.temperature if temperature is None else temperature,
                     max_tokens=800,
                     messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
                 )
-                return (resp.choices[0].message.content or "").strip()
+                return Completion(
+                    text=(resp.choices[0].message.content or "").strip(),
+                    model=resp.model,
+                    response_id=resp.id,
+                    prompt_tokens=resp.usage.prompt_tokens if resp.usage else 0,
+                    completion_tokens=resp.usage.completion_tokens if resp.usage else 0,
+                    seconds=round(time.time() - t0, 2),
+                )
             except Exception as e:  # free tier rate limits -> wait and retry
                 if "429" in str(e) and attempt < 3:
                     time.sleep(2**attempt)
@@ -80,6 +105,7 @@ class ExtractiveLLM:
     Lets you run the whole pipeline (and tests) without an API key."""
 
     name = "extractive (offline)"
+    is_llm = False
     can_rewrite = False  # change 9: it can only pick sentences, not write a question
 
     def complete(self, system: str, user: str) -> str:

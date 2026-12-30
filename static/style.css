@@ -139,6 +139,16 @@ svg { display: block; flex: none; }
 }
 .btn-primary:hover { filter: brightness(1.08); }
 
+.btn-secondary {
+  display: flex; align-items: center; justify-content: center;
+  min-height: var(--tap); padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); color: var(--text);
+  font-weight: 600; font-size: 0.85rem; text-decoration: none; white-space: nowrap;
+}
+.btn-secondary:hover { background: var(--bg); }
+.sidebar .btn-secondary { margin-top: -8px; }
+
 .section-label { font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; margin-bottom: 10px; }
 
 .dropzone {
@@ -234,6 +244,7 @@ li:hover > .remove-btn, .remove-btn:focus-visible, .remove-btn.confirm { opacity
 
 /* ---------------------------------------------------------------- chat column */
 .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.chat[hidden] { display: none; }
 
 .chat-header {
   display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
@@ -419,6 +430,37 @@ button.chip:hover { background: var(--highlight); }
 .send:disabled { opacity: 0.55; cursor: progress; }
 .composer-wrap .error { max-width: 600px; margin: 8px auto 0; }
 
+/* ---------------------------------------------------------------- LLM playground */
+.play { max-width: 960px; margin: 0 auto; }
+.play-form { display: flex; flex-direction: column; gap: 8px; }
+.play-form label { font-size: 0.8rem; font-weight: 600; }
+.play-form input[type="text"] {
+  min-height: var(--tap); padding: 0 12px; margin-bottom: 6px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+}
+.play-form input[type="range"] { flex: 1 1 120px; max-width: 220px; min-height: var(--tap); accent-color: var(--accent); }
+.play-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.play-row output { display: inline-block; min-width: 2em; font-variant-numeric: tabular-nums; }
+.play-row .btn-primary { width: auto; min-width: 110px; margin-left: auto; }
+.play-row .btn-primary:disabled { opacity: 0.55; cursor: progress; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset {
+  min-height: 34px; padding: 4px 12px;
+  border: 0; border-radius: 8px; background: var(--soft); color: var(--accent-text); font-size: 0.8rem;
+}
+.preset:hover { background: var(--highlight); }
+.play-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.play-col { padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.play-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0 0; font-size: 0.85rem; }
+.play-facts dt { color: var(--muted); }
+.play-facts dd { margin: 0; font-weight: 600; }
+.play-runs { list-style: none; margin: 0; padding: 0; }
+.play-run { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.play-run h4 { margin: 0 0 4px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.play-run .answer { font-size: 0.88rem; line-height: 1.6; }
+.receipt { margin-top: 8px; font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+.play-prompt { margin: 0; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* Touch screens: the passage rows become full-size targets too */
 @media (pointer: coarse) {
   .passage > summary { min-height: var(--tap); }
@@ -438,4 +480,5 @@ button.chip:hover { background: var(--highlight); }
   .sources { grid-template-columns: minmax(0, 1fr); }
   .passage > summary { grid-template-columns: 18px minmax(0, 1fr) 60px 32px; gap: 8px; }
   .passage-text { margin-left: 0; }
+  .play-cols { grid-template-columns: minmax(0, 1fr); }
 }

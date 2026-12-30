@@ -71,7 +71,7 @@ def test_no_external_assets():
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     refs = re.findall(r'\b(?:src|href)\s*=\s*"([^"]*)"', html)
     assert refs, "expected the page to reference its CSS and JS"
-    assert all(r.startswith("/static/") or r.startswith("data:") for r in refs), refs  # data: = inline, not a request
+    assert all(r.startswith(("/static/", "data:", "#")) for r in refs), refs  # data: = inline, # = same page: no request
     assert "http://" not in html and "https://" not in html and '"//' not in html
 
 

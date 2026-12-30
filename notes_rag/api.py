@@ -17,6 +17,7 @@ exactly the same pipeline.
     GET  /api/conversations        -> saved conversations, newest first
     POST /api/conversations/open   -> one saved conversation (and restore it for follow-ups)
     POST /api/conversations/delete -> delete one saved conversation
+    POST /api/playground  -> LLM vs. deterministic fallback on the same prompt
     GET  /api/status      -> index size, models, settings
     GET  /                -> the web UI (static/index.html); /static/* serves its CSS and JS  (change 11)
 
@@ -37,13 +38,14 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .conversation import Conversation, Turn
 from .generator import NOT_FOUND
 from .history import ConversationLog, restore, valid_id
 from .loader import SUPPORTED
+from .playground import compare
 from .rag import StudyNotesRAG
 from .retriever import Hit
 
@@ -64,6 +66,13 @@ class ChatRequest(BaseModel):
     session_id: str
     question: str
     source: str | None = None
+
+
+class PlaygroundRequest(BaseModel):
+    question: str = Field(max_length=1000)
+    instruction: str = Field("", max_length=300)
+    temperature: float = Field(1.0, ge=0, le=1.5)
+    runs: int = Field(3, ge=1, le=5)  # each run is a real, billed LLM call
 
 
 class ResetRequest(BaseModel):
@@ -161,6 +170,7 @@ def create_app(rag: StudyNotesRAG | None = None, upload_dir: str | Path | None =
             "chunks": len(rag.store),
             "embedding_model": rag.embedder.name,
             "llm": rag.llm.name,
+            "llm_active": getattr(rag.llm, "is_llm", False),  # False = offline sentence-copying fallback
             "settings": {
                 "chunk_size": rag.s.chunk_size,
                 "chunk_overlap": rag.s.chunk_overlap,
@@ -222,6 +232,19 @@ def create_app(rag: StudyNotesRAG | None = None, upload_dir: str | Path | None =
             if valid_id(session_id):  # saved for the Conversations tab
                 log_book.append(session_id, result)
         return {"session_id": session_id, **result}
+
+    @app.post("/api/playground")
+    def playground(body: PlaygroundRequest):
+        question = _required(body.question, "question")
+        with lock:
+            hits = rag.retrieve(question)
+        try:  # outside the lock: several LLM calls would block everyone's chat
+            result = compare(rag.llm, question, hits, body.instruction.strip(), body.temperature, body.runs)
+        except Exception as exc:
+            log.exception("Playground LLM call failed")
+            status = getattr(exc, "status_code", None)
+            raise HTTPException(502, f"The LLM call failed ({f'HTTP {status}' if status else type(exc).__name__})") from exc
+        return {"question": question, "hits": [hit_json(h) for h in hits], **result}
 
     @app.post("/api/chat/reset")
     def reset(body: ResetRequest):

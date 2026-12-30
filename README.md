@@ -105,6 +105,17 @@ Run `python cli.py serve` and open **http://127.0.0.1:8000/**. The page is plain
 - **Answers:** **bold** is shown, citations are numbered chips. Click a chip to highlight its source card (file · page or section, snippet). Follow-ups like "and why?" show **Searched: "…"** with the rewritten question. A warning appears if the model cited a passage that doesn't exist.
 - **How this answer was made** (open for the latest answer): what was searched, every retrieved passage with its rank, a score bar and the similarity score, and the retrieval/generation timings. Click a passage to read its text. Use it to see *why* an answer is good or bad.
 
+## LLM playground
+
+Open **http://127.0.0.1:8000/#playground** (or click **LLM playground** in the sidebar) to see that a real LLM writes the answers. It sends the same passages, question and instruction to the LLM and to the app's deterministic fallback, and shows them side by side:
+
+- **Instruction:** "answer as a short poem" or "answer in Hindi" changes the LLM's answer. The fallback can't follow it.
+- **Copied from notes:** how many sentences appear word for word in the passages. The fallback only copies.
+- **Different answers:** the LLM's wording can change between runs, more so at a high temperature. The fallback's never does.
+- **Receipts:** the model name, response id, token counts and time for each Groq call.
+
+Without a `GROQ_API_KEY` the view says the LLM is off. Each run is a real API call. The temperature applies only here; the chat uses `NOTES_TEMPERATURE` (default 0.1).
+
 ## HTTP API (`python cli.py serve`)
 
 A thin layer over the same library the CLI uses: no RAG logic lives in `notes_rag/api.py`. It listens on 127.0.0.1 only by default and has **no authentication**, so keep it local. Errors are always `{"error": "..."}`.
@@ -115,6 +126,7 @@ A thin layer over the same library the CLI uses: no RAG logic lives in `notes_ra
 | `GET /api/documents` | — | Indexed files with chunk counts |
 | `POST /api/search` | `{"question", "source"?}` | Ranked hits (rank, score, source, location, text), no LLM |
 | `POST /api/chat` | `{"session_id", "question", "source"?}` | Answer, standalone question, citations, invalid refs, hits, timings. Follow-ups are rewritten per session |
+| `POST /api/playground` | `{"question", "instruction"?, "temperature"?, "runs"?}` | LLM and deterministic answers to the same prompt, with model, response id and token counts (runs 1–5, temperature 0–1.5) |
 | `POST /api/chat/reset` | `{"session_id"}` | Clears that session (an unknown id is fine) |
 | `POST /api/documents/delete` | `{"source"}` | Removes that file's chunks from the index and deletes its copy in `./uploads` (unknown file → 400) |
 | `GET /api/conversations` | — | Saved conversations, newest first (id, title, question count, last update) |

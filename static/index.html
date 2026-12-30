@@ -8,6 +8,7 @@
     theme.js    - picks the theme before the page is drawn (saved choice, else the OS setting)
     render.js   - pure helpers: answer text -> pieces, title, labels (tested under Node)
     app.js      - behaviour: calls the /api endpoints and renders what they return
+    playground.js - the LLM playground view (uses the helpers in app.js)
 
   The page contains NO RAG logic. Everything you see comes from the HTTP API (notes_rag/api.py),
   which calls the same library as the CLI. Open DevTools -> Network to watch every request.
@@ -23,6 +24,7 @@
   <script src="/static/theme.js"></script><!-- no defer: sets the theme before the first paint -->
   <script src="/static/render.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/playground.js" defer></script>
 </head>
 <body>
   <div class="app">
@@ -38,6 +40,7 @@
       <button type="button" id="new-conversation" class="btn-primary">
         <span data-icon="plus" aria-hidden="true"></span>New conversation
       </button>
+      <a id="playground-link" class="btn-secondary" href="#playground">LLM playground</a>
 
       <div class="tabs" role="tablist" aria-label="Sidebar">
         <button type="button" role="tab" id="tab-library" class="tab" aria-selected="true" aria-controls="panel-library">Library</button>
@@ -80,7 +83,7 @@
       </section>
     </aside>
 
-    <main class="chat">
+    <main class="chat" id="chat-view">
       <header class="chat-header">
         <div class="titles">
           <h2 id="conv-title" class="conv-title">New conversation</h2>
@@ -109,6 +112,43 @@
           </div>
         </form>
         <p id="chat-error" class="error" role="alert"></p>
+      </div>
+    </main>
+
+    <main class="chat" id="playground-view" aria-labelledby="play-title" hidden>
+      <header class="chat-header">
+        <div class="titles">
+          <h2 id="play-title" class="conv-title">LLM playground</h2>
+          <p>Same question, same passages: an LLM next to a fixed algorithm</p>
+        </div>
+        <div class="header-tools">
+          <span id="play-mode" class="state"></span>
+          <a class="btn-secondary" href="#">Back to chat</a>
+        </div>
+      </header>
+
+      <div class="scroll">
+        <div class="play">
+          <form id="play-form" class="play-form">
+            <label for="play-question">Question about your notes</label>
+            <input id="play-question" type="text" maxlength="1000" required value="Why do leaves look green?">
+
+            <label for="play-instruction">Instruction for the answer (a fixed algorithm can't follow this)</label>
+            <input id="play-instruction" type="text" maxlength="300" placeholder="e.g. answer as a short poem">
+            <div id="play-presets" class="presets"></div>
+
+            <div class="play-row">
+              <label for="play-temperature">Temperature <output id="play-temperature-value" for="play-temperature">1</output></label>
+              <input id="play-temperature" type="range" min="0" max="1.5" step="0.1" value="1">
+              <label for="play-runs">Runs</label>
+              <select id="play-runs"><option>1</option><option selected>3</option><option>5</option></select>
+              <button type="submit" id="play-run" class="btn-primary">Run</button>
+            </div>
+          </form>
+          <p id="play-error" class="error" role="alert"></p>
+          <p id="play-status" class="upload-status" aria-live="polite"></p>
+          <div id="play-result"></div>
+        </div>
       </div>
     </main>
   </div>

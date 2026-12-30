@@ -10,6 +10,7 @@ const API = {
   status: "/api/status",
   documents: "/api/documents",
   chat: "/api/chat",
+  playground: "/api/playground",
   reset: "/api/chat/reset",
   deleteDocument: "/api/documents/delete",
   conversations: "/api/conversations",
